@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用量儀表板</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-primary: var(--color-background-primary, #ffffff);
+      --bg-secondary: var(--color-background-secondary, #f8fafc);
+      --bg-tertiary: var(--color-background-tertiary, #f1f5f9);
+      --text-primary: var(--color-text-primary, #0f172a);
+      --text-secondary: var(--color-text-secondary, #475569);
+      --text-tertiary: var(--color-text-tertiary, #64748b);
+      --border-primary: var(--color-border-primary, #e2e8f0);
+      --border-secondary: var(--color-border-secondary, #cbd5e1);
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.12);
+      --c-input: #3b82f6;
+      --c-cache: #10b981;
+      --c-output: #8b5cf6;
+      --c-warn: #f59e0b;
+      --c-danger: #ef4444;
+      --c-proj: #0ea5e9;
+      --c-proj-soft: rgba(14, 165, 233, 0.13);
+      --c-cli: #14b8a6;
+      --c-ide: #6366f1;
+      --c-sub: #ec4899;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-primary: var(--color-background-primary, #0f1117);
+      --bg-secondary: var(--color-background-secondary, #161922);
+      --bg-tertiary: var(--color-background-tertiary, #1f2430);
+      --text-primary: var(--color-text-primary, #f1f5f9);
+      --text-secondary: var(--color-text-secondary, #94a3b8);
+      --text-tertiary: var(--color-text-tertiary, #64748b);
+      --border-primary: var(--color-border-primary, #262c3a);
+      --border-secondary: var(--color-border-secondary, #333b4d);
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --c-proj-soft: rgba(14, 165, 233, 0.2);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px 22px 32px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .title-group h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .version-badges {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ver-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ver-badge-agy {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+    }
+
+    .ver-badge-app {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-primary);
+    }
+
+    .ver-badge-muted {
+      background: var(--bg-tertiary);
+      color: var(--text-tertiary);
+      border: 1px solid var(--border-primary);
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented button.active {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    select, .btn, .search-input {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-primary);
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    select, .btn {
+      cursor: pointer;
+    }
+
+    .search-input {
+      min-width: 210px;
+      background-color: var(--bg-primary);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    select {
+      max-width: 195px;
+      color-scheme: light;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    select option, select optgroup {
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    html[data-theme="dark"] select {
+      color-scheme: dark;
+      background-color: #1c202b;
+      color: #f1f5f9;
+      border-color: #333b4d;
+    }
+
+    html[data-theme="dark"] select option,
+    html[data-theme="dark"] select optgroup {
+      background-color: #1c202b;
+      color: #f1f5f9;
+    }
+
+    select:hover, .btn:hover {
+      border-color: var(--border-secondary);
+      background-color: var(--bg-tertiary);
+    }
+
+    html[data-theme="dark"] select:hover {
+      background-color: #252b3b;
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11.5px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-hint {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      font-weight: 400;
+    }
+
+    /* Quota Section */
+    .quota-section {
+      margin-bottom: 16px;
+    }
+
+    .quota-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .quota-box {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-primary);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+
+    .quota-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .quota-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .quota-reset {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .quota-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .quota-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quota-cap {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quota-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-tertiary);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .quota-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .quota-fill.ok { background: var(--c-cache); }
+    .quota-fill.warn { background: var(--c-warn); }
+    .quota-fill.danger { background: var(--c-danger); }
+
+    .quota-meta {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta-up { background: rgba(245, 158, 11, 0.16); color: var(--c-warn); }
+    .delta-down { background: rgba(16, 185, 129, 0.14); color: var(--c-cache); }
+    .delta-flat { background: var(--bg-tertiary); color: var(--text-secondary); }
+
+    .badge-status {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .badge-ok { background: rgba(16, 185, 129, 0.14); color: var(--c-cache); }
+    .badge-warn { background: rgba(245, 158, 11, 0.16); color: var(--c-warn); }
+    .badge-danger { background: rgba(239, 68, 68, 0.16); color: var(--c-danger); }
+
+    .budget-editor {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-primary);
+    }
+
+    .budget-editor.open { display: block; }
+
+    .budget-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .budget-field label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .budget-field input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-secondary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+    }
+
+    .budget-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quota-footnote {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    /* KPI Grid (2x3 responsive) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .mini-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-tertiary);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+      margin-bottom: 7px;
+      display: flex;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--c-cache);
+      transition: width 0.3s ease;
+    }
+
+    .split-bar {
+      display: flex;
+      height: 7px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-tertiary);
+      margin: 4px 0 6px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Chart */
+    .chart-card {
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      min-height: 215px;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-secondary);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      z-index: 100;
+      display: none;
+      min-width: 185px;
+    }
+
+    .tooltip-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border-primary);
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Project Usage Card */
+    .project-card {
+      margin-bottom: 16px;
+    }
+
+    .project-item {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      margin-bottom: 6px;
+    }
+
+    .project-item:last-child { margin-bottom: 0; }
+
+    .project-item:hover {
+      background: var(--bg-tertiary);
+    }
+
+    .project-item.selected {
+      background: var(--c-proj-soft);
+      border-color: var(--c-proj);
+    }
+
+    /* Two-column Analytics */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .list-item {
+      margin-bottom: 12px;
+    }
+
+    .list-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .list-name {
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    .list-subid {
+      font-size: 10.5px;
+      color: var(--text-tertiary);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    .list-meta {
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-size: 11.5px;
+    }
+
+    .stacked-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-tertiary);
+    }
+
+    .seg-input { background: var(--c-input); }
+    .seg-cache { background: var(--c-cache); }
+    .seg-output { background: var(--c-output); }
+    .seg-tool { background: var(--accent); border-radius: 999px; }
+
+    /* Table & Toolbar */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-primary);
+    }
+
+    th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-tertiary);
+    }
+
+    .conv-title {
+      font-weight: 500;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .conv-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 10.5px;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+      margin-right: 4px;
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .pill-proj {
+      background: var(--c-proj-soft);
+      color: var(--c-proj);
+    }
+
+    .pill-cli {
+      background: rgba(20, 184, 166, 0.15);
+      color: var(--c-cli);
+    }
+
+    .pill-ide {
+      background: rgba(99, 102, 241, 0.16);
+      color: var(--c-ide);
+    }
+
+    .pill-sub {
+      background: rgba(236, 72, 153, 0.15);
+      color: var(--c-sub);
+    }
+
+    .pill-warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--c-warn);
+      font-weight: 600;
+    }
+
+    .pill-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: var(--c-danger);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-tertiary);
+    }
+
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+      font-size: 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+      color: var(--text-secondary);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-banner.show { display: flex; }
+
+    .footer-note {
+      margin-top: 16px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title-group">
+        <div class="logo-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="13" width="3.5" height="8" rx="1.2" fill="#fff" opacity="0.8"/>
+            <rect x="8.5" y="9" width="3.5" height="12" rx="1.2" fill="#fff" opacity="0.9"/>
+            <rect x="14" y="11" width="3.5" height="10" rx="1.2" fill="#fff" opacity="0.85"/>
+            <rect x="19.5" y="5" width="3.5" height="16" rx="1.2" fill="#fff"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title-row">
+            <h1>用量儀表板</h1>
+            <div class="version-badges" id="versionBadges"></div>
+          </div>
+          <div class="subtitle" id="updatedAt">正在載入本機對話與專案用量紀錄…</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="segmented" id="rangeGroup" role="group" aria-label="時間範圍">
+          <button data-days="1">今天</button>
+          <button data-days="7">7 天</button>
+          <button data-days="30">30 天</button>
+          <button data-days="0" class="active">全部</button>
+        </div>
+
+        <select id="sourceSelect" aria-label="篩選來源與角色">
+          <option value="">全部來源</option>
+          <option value="app">桌面主程式</option>
+          <option value="cli">agy CLI</option>
+          <option value="ide">Antigravity IDE</option>
+          <option value="main">僅主對話</option>
+          <option value="subagent">僅子代理</option>
+        </select>
+
+        <select id="projectSelect" aria-label="篩選專案">
+          <option value="">全部專案</option>
+        </select>
+
+        <select id="modelSelect" aria-label="篩選模型">
+          <option value="">全部模型</option>
+        </select>
+
+        <button class="btn" id="refreshBtn">重新整理</button>
+      </div>
+    </div>
+
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText"></span>
+      <button class="btn btn-sm" id="previewExportBtn" style="display:none;">在側邊欄預覽檔案</button>
+    </div>
+
+    <!-- Quota & Burn Rate Section -->
+    <div class="card quota-section">
+      <div class="section-header">
+        <div class="section-title">
+          <span>額度與消耗速率</span>
+          <span class="section-hint" id="quotaScopeHint">全專案本機累計</span>
+        </div>
+        <button class="btn btn-sm" id="toggleBudgetBtn">設定額度上限</button>
+      </div>
+
+      <div class="quota-grid" id="quotaGrid">
+        <div class="empty-state">載入中…</div>
+      </div>
+
+      <div class="budget-editor" id="budgetEditor">
+        <div class="budget-form-grid">
+          <div class="budget-field">
+            <label for="dailyBudgetInput">每日 Token 上限（0 = 不設限）</label>
+            <input type="number" id="dailyBudgetInput" min="0" step="500000" placeholder="例如 5000000" />
+          </div>
+          <div class="budget-field">
+            <label for="weeklyBudgetInput">每週 Token 上限（0 = 不設限）</label>
+            <input type="number" id="weeklyBudgetInput" min="0" step="1000000" placeholder="例如 25000000" />
+          </div>
+          <div class="budget-field">
+            <label for="monthlyBudgetInput">每月 Token 上限（0 = 不設限）</label>
+            <input type="number" id="monthlyBudgetInput" min="0" step="5000000" placeholder="例如 100000000" />
+          </div>
+        </div>
+        <div class="budget-actions">
+          <div style="font-size: 11.5px; color: var(--text-tertiary);">
+            提示：設定後會自動計算剩餘額度、警示顏色與預計耗盡進度。
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="cancelBudgetBtn">取消</button>
+            <button class="btn btn-primary" id="saveBudgetBtn">儲存額度設定</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="quota-footnote">
+        註：此處統計本機所有 Antigravity 對話的實際 Token 消耗與自訂額度進度；帳號層級的雲端官方配額百分比未對本機外掛開放 API，請至主介面的「設定（Settings）」檢視。
+      </div>
+    </div>
+
+    <!-- 6 KPI Cards -->
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">
+          <span>淨新 Token 消耗（不含快取）</span>
+          <span class="section-hint" id="kpiTotalWithCacheHint">含快取 —</span>
+        </div>
+        <div class="kpi-value" id="kpiNetNewTokens">—</div>
+        <div class="kpi-sub">
+          <span><span class="dot" style="background: var(--c-input);"></span>新輸入 <strong id="kpiInput">—</strong></span>
+          <span><span class="dot" style="background: var(--c-output);"></span>輸出 <strong id="kpiOutput">—</strong></span>
+          <span><span class="dot" style="background: var(--c-cache);"></span>快取 <strong id="kpiCache">—</strong></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">
+          <span>快取命中率與等效成本</span>
+          <span class="section-hint" id="kpiSavedPctHint">節省 —</span>
+        </div>
+        <div class="kpi-value" id="kpiCacheRate">—</div>
+        <div class="mini-track"><div class="mini-fill" id="kpiCacheBar" style="width: 0%;"></div></div>
+        <div class="kpi-sub" id="kpiCostHint" title="估算基準：Flash/Lite 新輸入 $0.30/1M、快取 $0.03/1M、輸出 $2.50/1M；旗艦模型 新輸入 $1.25/1M、快取 $0.125/1M、輸出 $10/1M">
+          等效 API 約 —・快取省約 —
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">
+          <span>最大上下文峰值（Peak Context）</span>
+          <span class="section-hint" id="kpiBloatedHint">門檻 150K</span>
+        </div>
+        <div class="kpi-value" id="kpiPeakContext">—</div>
+        <div class="kpi-sub" id="kpiPeakSub">單輪平均 —・建議壓縮 — 個對話</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">
+          <span>深度思考與代理執行深度</span>
+          <span class="section-hint" id="kpiThinkingTurnsHint">— 回合</span>
+        </div>
+        <div class="kpi-value" id="kpiThinkingRate">—</div>
+        <div class="mini-track"><div class="mini-fill" id="kpiThinkingBar" style="width: 0%; background: var(--c-output);"></div></div>
+        <div class="kpi-sub" id="kpiAgentDepthSub">平均每次提問觸發 — 輪回應・— 次工具</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">
+          <span>來源環境與子代理佔比</span>
+          <span class="section-hint">IDE / CLI / Subagent</span>
+        </div>
+        <div class="split-bar" id="sourceSplitBar"></div>
+        <div class="kpi-sub" id="sourceSplitText" style="margin-bottom: 6px;">—</div>
+        <div class="split-bar" id="actorSplitBar"></div>
+        <div class="kpi-sub" id="actorSplitText">—</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">
+          <span>專案・對話與工具呼叫</span>
+          <span class="section-hint" id="kpiProjConvHint">— 專案・— 對話</span>
+        </div>
+        <div class="kpi-value" id="kpiTools">—</div>
+        <div class="kpi-sub" id="kpiTopTool">最常用：—</div>
+      </div>
+    </div>
+
+    <!-- Trend Chart (Daily / Recent 24h / 24h Clock) -->
+    <div class="card chart-card">
+      <div class="section-header">
+        <div class="section-title">
+          <span id="chartTitle">每日 Token 趨勢</span>
+          <span class="section-hint" id="chartHint">堆疊長條圖</span>
+        </div>
+        <div class="chart-controls">
+          <div class="segmented" id="chartModeGroup" role="group" aria-label="圖表檢視模式">
+            <button data-mode="daily" class="active">每日趨勢</button>
+            <button data-mode="recent24">近 24 小時</button>
+            <button data-mode="clock24">24 時段分佈</button>
+          </div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--c-input);"></span>新輸入</span>
+            <span><span class="dot" style="background: var(--c-cache);"></span>快取讀取</span>
+            <span><span class="dot" style="background: var(--c-output);"></span>輸出</span>
+          </div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chartWrap">
+        <div class="empty-state">載入中…</div>
+      </div>
+    </div>
+
+    <!-- Project Usage Breakdown -->
+    <div class="card project-card">
+      <div class="section-header">
+        <div class="section-title">
+          <span>專案用量分佈</span>
+          <span class="section-hint">點擊專案可快速篩選</span>
+        </div>
+        <button class="btn btn-sm" id="clearProjectBtn" style="display:none;">顯示全部專案</button>
+      </div>
+      <div id="projectList"><div class="empty-state">載入中…</div></div>
+    </div>
+
+    <!-- Breakdown: Models & Tools -->
+    <div class="two-col">
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">
+            <span>依模型分佈</span>
+            <span class="section-hint">含思考比例與等效成本</span>
+          </div>
+        </div>
+        <div id="modelList"><div class="empty-state">載入中…</div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">熱門工具呼叫排行</div>
+        </div>
+        <div id="toolList"><div class="empty-state">載入中…</div></div>
+      </div>
+    </div>
+
+    <!-- Conversations Table -->
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">
+          <span>對話用量排行</span>
+          <span class="section-hint" id="convMatchCount">—</span>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-sm" id="exportCsvBtn">匯出 CSV</button>
+          <button class="btn btn-sm" id="exportJsonBtn">匯出 JSON</button>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <input
+            type="search"
+            class="search-input"
+            id="convSearchInput"
+            placeholder="搜尋標題、專案、模型、來源或 ID…"
+            aria-label="搜尋對話"
+          />
+        </div>
+        <div class="segmented" id="sortGroup">
+          <button data-sort="total" class="active">依總 Token</button>
+          <button data-sort="netNew">依淨新</button>
+          <button data-sort="peakContext">依上下文峰值</button>
+          <button data-sort="recent">依最近活動</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="convTableWrap">
+        <div class="empty-state">載入中…</div>
+      </div>
+    </div>
+
+    <div class="footer-note" id="footerNote">
+      資料來源：自動彙整本機 <code>~/.gemini/antigravity*/</code> 對話紀錄與專案索引。
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    (() => {
+      // ===== State =====
+      let currentData = null;
+      let currentDays = 0;
+      let currentModel = "";
+      let currentProject = "";
+      let currentSource = "";
+      let currentSort = "total";
+      let currentChartMode = "daily";
+      let chartModeLockedByUser = false;
+      let currentSearch = "";
+      let lastExportFileUri = "";
+      let receivedInitialResult = false;
+
+      // ===== JSON-RPC over postMessage (MCP Apps / SEP-1865) =====
+      let rpcId = 1;
+      const pending = new Map();
+
+      function postRpc(payload) {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, "*");
+        }
+      }
+
+      function sendRequest(method, params = {}) {
+        const id = rpcId++;
+        return new Promise((resolve, reject) => {
+          pending.set(id, { resolve, reject });
+          postRpc({ jsonrpc: "2.0", id, method, params });
+          setTimeout(() => {
+            if (pending.has(id)) {
+              pending.delete(id);
+              reject(new Error("RPC timeout: " + method));
+            }
+          }, 15000);
+        });
+      }
+
+      function sendNotification(method, params = {}) {
+        postRpc({ jsonrpc: "2.0", method, params });
+      }
+
+      function applyHostContext(ctx) {
+        if (!ctx || typeof ctx !== "object") return;
+        if (ctx.theme === "dark" || ctx.theme === "light") {
+          document.documentElement.dataset.theme = ctx.theme;
+        }
+        const vars = ctx.styles && ctx.styles.variables;
+        if (vars && typeof vars === "object") {
+          const rootStyle = document.documentElement.style;
+          for (const [k, v] of Object.entries(vars)) {
+            if (typeof k === "string" && typeof v === "string") {
+              rootStyle.setProperty(k, v);
+            }
+          }
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+        if (msg.id !== undefined && !msg.method) {
+          const entry = pending.get(msg.id);
+          if (entry) {
+            pending.delete(msg.id);
+            if (msg.error) entry.reject(new Error(msg.error.message || "RPC error"));
+            else entry.resolve(msg.result);
+          }
+          return;
+        }
+
+        if (msg.id !== undefined && msg.method) {
+          if (msg.method === "ping") {
+            postRpc({ jsonrpc: "2.0", id: msg.id, result: {} });
+          } else {
+            postRpc({
+              jsonrpc: "2.0",
+              id: msg.id,
+              error: { code: -32601, message: "Method not found" },
+            });
+          }
+          return;
+        }
+
+        if (msg.method === "ui/notifications/host-context-changed") {
+          applyHostContext(msg.params);
+        } else if (msg.method === "ui/notifications/tool-input") {
+          setStatus("正在統計本機對話與專案用量…", true);
+        } else if (msg.method === "ui/notifications/tool-result") {
+          receivedInitialResult = true;
+          setStatus("", false);
+          const sc = msg.params && msg.params.structuredContent;
+          if (sc) {
+            renderDashboard(sc);
+          }
+        } else if (msg.method === "ui/notifications/tool-cancelled") {
+          setStatus("已取消載入。", true);
+        }
+      });
+
+      // ===== Formatting helpers =====
+      function fmtCompact(n) {
+        const v = Number(n || 0);
+        if (v >= 1_000_000_000) return (v / 1_000_000_000).toFixed(2) + "B";
+        if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + "M";
+        if (v >= 1_000) return (v / 1_000).toFixed(1) + "K";
+        return String(v);
+      }
+
+      function fmtFull(n) {
+        return Number(n || 0).toLocaleString("zh-TW");
+      }
+
+      function fmtUsd(v) {
+        const n = Number(v || 0);
+        if (n >= 10) return "$" + n.toFixed(2);
+        if (n >= 0.01 || n === 0) return "$" + n.toFixed(2);
+        return "$" + n.toFixed(4);
+      }
+
+      function fmtDuration(sec) {
+        const s = Math.max(0, Math.floor(Number(sec || 0)));
+        const days = Math.floor(s / 86400);
+        const hours = Math.floor((s % 86400) / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        if (days > 0) return `${days} 天 ${hours} 小時後重置`;
+        if (hours > 0) return `${hours} 小時 ${mins} 分後重置`;
+        return `${Math.max(1, mins)} 分鐘後重置`;
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return "—";
+        try {
+          const d = new Date(iso);
+          return d.toLocaleString("zh-TW", {
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+        } catch {
+          return iso;
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function setStatus(text, show, fileUri = "") {
+        const el = document.getElementById("statusBanner");
+        const txt = document.getElementById("statusText");
+        const btn = document.getElementById("previewExportBtn");
+        txt.textContent = text;
+        lastExportFileUri = fileUri || "";
+        btn.style.display = fileUri ? "inline-block" : "none";
+        el.classList.toggle("show", Boolean(show && text));
+      }
+
+      // ===== Data Fetch & Actions via Server Tools =====
+      async function fetchUsage(days, model, project, source) {
+        const btn = document.getElementById("refreshBtn");
+        btn.disabled = true;
+        btn.textContent = "載入中…";
+        try {
+          const result = await sendRequest("tools/call", {
+            name: "get_usage_data",
+            arguments: { days, model, project, source },
+          });
+          if (result && result.structuredContent) {
+            renderDashboard(result.structuredContent);
+            setStatus("", false);
+          }
+        } catch (err) {
+          setStatus("讀取用量資料失敗：" + err.message, true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "重新整理";
+        }
+      }
+
+      async function saveBudgets(daily, weekly, monthly) {
+        const btn = document.getElementById("saveBudgetBtn");
+        btn.disabled = true;
+        try {
+          const result = await sendRequest("tools/call", {
+            name: "save_usage_settings",
+            arguments: {
+              dailyTokenBudget: daily,
+              weeklyTokenBudget: weekly,
+              monthlyTokenBudget: monthly,
+            },
+          });
+          if (result && result.structuredContent && result.structuredContent.settings && currentData) {
+            currentData.settings = result.structuredContent.settings;
+            renderQuota(currentData);
+          }
+          document.getElementById("budgetEditor").classList.remove("open");
+          reportSize();
+        } catch (err) {
+          setStatus("儲存額度設定失敗：" + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function exportReport(fmt) {
+        const csvBtn = document.getElementById("exportCsvBtn");
+        const jsonBtn = document.getElementById("exportJsonBtn");
+        csvBtn.disabled = true;
+        jsonBtn.disabled = true;
+        try {
+          const result = await sendRequest("tools/call", {
+            name: "export_usage_report",
+            arguments: {
+              format: fmt,
+              days: currentDays,
+              model: currentModel,
+              project: currentProject,
+              source: currentSource,
+              search: currentSearch,
+            },
+          });
+          const sc = result && result.structuredContent;
+          if (sc && sc.filePath) {
+            setStatus(
+              `已匯出 ${fmt.toUpperCase()} 報表（共 ${fmtFull(sc.rowCount)} 筆對話）：${sc.filePath}`,
+              true,
+              sc.fileUri || ""
+            );
+          }
+        } catch (err) {
+          setStatus("匯出報表失敗：" + err.message, true);
+        } finally {
+          csvBtn.disabled = false;
+          jsonBtn.disabled = false;
+          reportSize();
+        }
+      }
+
+      async function previewExportedFile() {
+        if (!lastExportFileUri) return;
+        try {
+          const res = await sendRequest("com.google.antigravity/toggle-aux-pane", {
+            tabType: "fileView",
+            uri: lastExportFileUri,
+          });
+          if (res && res.isError) {
+            setStatus(
+              document.getElementById("statusText").textContent + "（目前檢視模式無側邊欄，請直接開啟上述路徑）",
+              true
+            );
+          }
+        } catch {
+          setStatus(
+            document.getElementById("statusText").textContent + "（目前主機檢視不支援側邊欄預覽，請直接開啟檔案）",
+            true
+          );
+        }
+      }
+
+      // ===== Rendering =====
+      function renderDashboard(data) {
+        currentData = data;
+        if (data.filters) {
+          currentDays = Number(data.filters.days || 0);
+          currentModel = String(data.filters.model || "");
+          currentProject = String(data.filters.project || "");
+          currentSource = String(data.filters.source || "");
+        }
+
+        document.querySelectorAll("#rangeGroup button").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.days) === currentDays);
+        });
+
+        if (!chartModeLockedByUser) {
+          currentChartMode = currentDays === 1 ? "recent24" : "daily";
+        }
+        document.querySelectorAll("#chartModeGroup button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === currentChartMode);
+        });
+
+        const sourceSelect = document.getElementById("sourceSelect");
+        if (sourceSelect) sourceSelect.value = currentSource;
+
+        const projectSelect = document.getElementById("projectSelect");
+        const projects = data.availableProjects || [];
+        projectSelect.innerHTML =
+          '<option value="">全部專案</option>' +
+          projects
+            .map(
+              (p) =>
+                `<option value="${escapeHtml(p.key)}"${p.key === currentProject ? " selected" : ""}>${escapeHtml(p.name)}</option>`
+            )
+            .join("");
+
+        const modelSelect = document.getElementById("modelSelect");
+        const modelsList = data.availableModelsList || (data.availableModels || []).map((m) => ({ id: m, name: m }));
+        modelSelect.innerHTML =
+          '<option value="">全部模型</option>' +
+          modelsList
+            .map(
+              (m) =>
+                `<option value="${escapeHtml(m.id)}"${m.id === currentModel ? " selected" : ""}>${escapeHtml(m.name)}</option>`
+            )
+            .join("");
+
+        const rootsText = (data.scannedRoots || []).join(" / ");
+        document.getElementById("updatedAt").textContent =
+          `最後更新：${fmtTime(data.generatedAt)}` + (rootsText ? `・已掃描 ${rootsText}` : "");
+
+        renderVersionInfo(data);
+        document.getElementById("clearProjectBtn").style.display = currentProject ? "inline-block" : "none";
+
+        renderQuota(data);
+        renderKpis(data);
+        renderTrendChart(data);
+        renderProjects(data.byProject || [], data.summary ? data.summary.totalTokens : 0);
+        renderModels(data.byModel || []);
+        renderTools(data.topTools || []);
+        renderConversations(data.conversations || []);
+        reportSize();
+      }
+
+      function renderVersionInfo(data) {
+        const vi = (data && data.versionInfo) || {};
+        const badgesEl = document.getElementById("versionBadges");
+        const footerEl = document.getElementById("footerNote");
+        const badges = [];
+        const footerParts = [];
+
+        if (vi.agyVersion) {
+          const agyTitle = vi.agyPath ? `agy CLI 路徑：${vi.agyPath}` : "agy CLI 版本";
+          badges.push(
+            `<span class="ver-badge ver-badge-agy" title="${escapeHtml(agyTitle)}">agy v${escapeHtml(vi.agyVersion)}</span>`
+          );
+          footerParts.push(`agy CLI v${escapeHtml(vi.agyVersion)}`);
+        } else {
+          badges.push(
+            `<span class="ver-badge ver-badge-muted" title="未在標準路徑偵測到 agy CLI">agy 未偵測</span>`
+          );
+        }
+
+        const appVer = vi.appVersion || vi.lsVersion;
+        if (appVer) {
+          const appTitleParts = [];
+          if (vi.lsVersion) appTitleParts.push(`Language Server: ${vi.lsVersion}`);
+          if (vi.dashboardVersion) appTitleParts.push(`儀表板外掛 v${vi.dashboardVersion}`);
+          const appTitle = appTitleParts.join("・") || "Antigravity 版本";
+          badges.push(
+            `<span class="ver-badge ver-badge-app" title="${escapeHtml(appTitle)}">Antigravity v${escapeHtml(appVer)}</span>`
+          );
+          footerParts.push(`Antigravity v${escapeHtml(appVer)}`);
+        }
+
+        if (vi.dashboardVersion) {
+          footerParts.push(`儀表板 v${escapeHtml(vi.dashboardVersion)}`);
+        }
+
+        if (badgesEl) badgesEl.innerHTML = badges.join("");
+        if (footerEl) {
+          const verSummary = footerParts.length ? `｜環境版本：${footerParts.join("・")}` : "";
+          footerEl.innerHTML =
+            `資料來源：自動彙整本機 <code>~/.gemini/antigravity*/</code> 對話紀錄與專案索引。${verSummary}`;
+        }
+      }
+
+      function buildDeltaBadge(pct, label, fallbackText) {
+        if (pct === null || pct === undefined || Number.isNaN(Number(pct))) {
+          return `<span class="delta-pill delta-flat">${escapeHtml(fallbackText)}</span>`;
+        }
+        const n = Number(pct);
+        if (n > 0) {
+          return `<span class="delta-pill delta-up">▲ +${n.toFixed(1)}% ${escapeHtml(label)}</span>`;
+        }
+        if (n < 0) {
+          return `<span class="delta-pill delta-down">▼ ${n.toFixed(1)}% ${escapeHtml(label)}</span>`;
+        }
+        return `<span class="delta-pill delta-flat">0.0% ${escapeHtml(label)}</span>`;
+      }
+
+      function buildQuotaCard({ title, used, budget, resetSec, rateText, deltaHtml, projectionText }) {
+        let capHtml = "未設定上限";
+        let pct = 0;
+        let fillClass = "ok";
+        let statusHtml = "";
+
+        if (budget > 0) {
+          pct = Math.min(100, (used / budget) * 100);
+          const remaining = Math.max(0, budget - used);
+          capHtml = `/ ${fmtCompact(budget)} (${pct.toFixed(1)}%)`;
+          if (pct >= 90) {
+            fillClass = "danger";
+            statusHtml = used >= budget
+              ? '<span class="badge-status badge-danger">已達上限</span>'
+              : `<span class="badge-status badge-danger">剩餘 ${fmtCompact(remaining)}</span>`;
+          } else if (pct >= 70) {
+            fillClass = "warn";
+            statusHtml = `<span class="badge-status badge-warn">剩餘 ${fmtCompact(remaining)}</span>`;
+          } else {
+            fillClass = "ok";
+            statusHtml = `<span class="badge-status badge-ok">剩餘 ${fmtCompact(remaining)}</span>`;
+          }
+        }
+
+        return `
+          <div class="quota-box">
+            <div class="quota-box-head">
+              <span class="quota-label">${escapeHtml(title)}</span>
+              <span class="quota-reset">${fmtDuration(resetSec)}</span>
+            </div>
+            <div class="quota-main">
+              <span class="quota-val" title="${fmtFull(used)} tokens">${fmtCompact(used)}</span>
+              <span class="quota-cap">${capHtml}</span>
+            </div>
+            <div class="quota-track">
+              <div class="quota-fill ${fillClass}" style="width:${budget > 0 ? pct.toFixed(1) : (used > 0 ? 100 : 0)}%; opacity:${budget > 0 ? 1 : 0.25};"></div>
+            </div>
+            <div class="quota-meta">
+              <span>${rateText}</span>
+              <span>${deltaHtml || statusHtml || projectionText}</span>
+            </div>
+            ${budget > 0 ? `<div class="quota-meta" style="margin-top:4px;"><span>${projectionText}</span><span>${statusHtml}</span></div>` : ""}
+          </div>
+        `;
+      }
+
+      function renderQuota(data) {
+        const q = data.quota || {};
+        const st = data.settings || {};
+        const grid = document.getElementById("quotaGrid");
+
+        const projObj = (data.availableProjects || []).find((p) => p.key === currentProject);
+        const sourceLabels = {
+          app: "桌面主程式",
+          cli: "agy CLI",
+          ide: "Antigravity IDE",
+          main: "僅主對話",
+          subagent: "僅子代理",
+        };
+        const scopeParts = [];
+        if (projObj) scopeParts.push(`專案：${projObj.name}`);
+        if (currentSource) scopeParts.push(`來源：${sourceLabels[currentSource] || currentSource}`);
+        if (currentModel) scopeParts.push(`模型：${currentModel}`);
+        document.getElementById("quotaScopeHint").textContent =
+          scopeParts.length ? scopeParts.join("・") : "全專案本機累計";
+
+        document.getElementById("dailyBudgetInput").value = st.dailyTokenBudget > 0 ? String(st.dailyTokenBudget) : "";
+        document.getElementById("weeklyBudgetInput").value = st.weeklyTokenBudget > 0 ? String(st.weeklyTokenBudget) : "";
+        document.getElementById("monthlyBudgetInput").value = st.monthlyTokenBudget > 0 ? String(st.monthlyTokenBudget) : "";
+
+        const cards = [
+          buildQuotaCard({
+            title: "今日額度",
+            used: Number(q.todayTokens || 0),
+            budget: Number(st.dailyTokenBudget || 0),
+            resetSec: q.dailyResetSeconds,
+            rateText: `速率約 ${fmtCompact(q.hourlyBurnToday || 0)}/時・預估 ${fmtCompact(q.projectedToday || 0)}`,
+            deltaHtml: buildDeltaBadge(
+              q.todayVsYesterdayPct,
+              q.todayCompareLabel || "vs 昨日同期",
+              `昨日 ${fmtCompact(q.yesterdayTokens || 0)}`
+            ),
+            projectionText: `昨日全天 ${fmtCompact(q.yesterdayTokens || 0)}`,
+          }),
+          buildQuotaCard({
+            title: "本週額度（週一至今）",
+            used: Number(q.weekTokens || 0),
+            budget: Number(st.weeklyTokenBudget || 0),
+            resetSec: q.weeklyResetSeconds,
+            rateText: `近 7 日均 ${fmtCompact(q.avgDailyLast7 || 0)}/天`,
+            deltaHtml: buildDeltaBadge(
+              q.weekVsPrevWeekPct,
+              "vs 上週同期",
+              q.last7VsPrev7Pct !== null && q.last7VsPrev7Pct !== undefined
+                ? `近7日 ${q.last7VsPrev7Pct >= 0 ? "+" : ""}${q.last7VsPrev7Pct}%`
+                : `近 7 日共 ${fmtCompact(q.last7Tokens || 0)}`
+            ),
+            projectionText: `上週同期 ${fmtCompact(q.prevWeekSameSpanTokens || 0)}`,
+          }),
+          buildQuotaCard({
+            title: "本月額度（1 日至今）",
+            used: Number(q.monthTokens || 0),
+            budget: Number(st.monthlyTokenBudget || 0),
+            resetSec: q.monthlyResetSeconds,
+            rateText: `已過 ${q.daysElapsedInMonth || 1}/${q.daysInMonth || 30} 天`,
+            deltaHtml: `<span class="delta-pill delta-flat">預估本月 ${fmtCompact(q.projectedMonth || 0)}</span>`,
+            projectionText: `預估本月 ${fmtCompact(q.projectedMonth || 0)}`,
+          }),
+        ];
+
+        grid.innerHTML = cards.join("");
+      }
+
+      function renderKpis(data) {
+        const s = data.summary || {};
+
+        // 1. Net New vs Total
+        document.getElementById("kpiNetNewTokens").textContent = fmtCompact(s.netNewTokens);
+        document.getElementById("kpiNetNewTokens").title =
+          `淨新 ${fmtFull(s.netNewTokens)} tokens / 含快取總計 ${fmtFull(s.totalTokens)} tokens`;
+        document.getElementById("kpiTotalWithCacheHint").textContent = `含快取 ${fmtCompact(s.totalTokens)}`;
+        document.getElementById("kpiInput").textContent = fmtCompact(s.inputTokens);
+        document.getElementById("kpiOutput").textContent = fmtCompact(s.outputTokens);
+        document.getElementById("kpiCache").textContent = fmtCompact(s.cacheReadTokens);
+
+        // 2. Cache Hit & Cost Savings
+        const rate = Number(s.cacheHitRate || 0);
+        document.getElementById("kpiCacheRate").textContent = rate.toFixed(1) + "%";
+        document.getElementById("kpiCacheBar").style.width = Math.min(100, rate) + "%";
+        document.getElementById("kpiSavedPctHint").textContent = `成本省 ${Number(s.effectiveCostSavingsPct || 0).toFixed(1)}%`;
+        document.getElementById("kpiCostHint").textContent =
+          `等效 API 約 ${fmtUsd(s.estimatedCostUsd)}・快取約省 ${fmtUsd(s.estimatedSavedUsd)}`;
+
+        // 3. Peak Context
+        const peak = Number(s.peakContextTokens || 0);
+        const bloated = Number(s.bloatedConversations || 0);
+        document.getElementById("kpiPeakContext").textContent = fmtCompact(peak);
+        document.getElementById("kpiPeakContext").title = `單輪最高上下文 ${fmtFull(peak)} tokens`;
+        document.getElementById("kpiBloatedHint").textContent = bloated > 0 ? `${bloated} 個超過 150K` : "皆 < 150K";
+        document.getElementById("kpiPeakSub").innerHTML =
+          `單輪平均 <strong>${fmtCompact(s.avgTokensPerTurn || 0)}</strong>` +
+          (bloated > 0
+            ? `・<span style="color:var(--c-warn); font-weight:600;">${bloated} 個建議執行 /compact</span>`
+            : "・上下文維持精簡");
+
+        // 4. Thinking & Agent Depth
+        const tRate = Number(s.thinkingRate || 0);
+        document.getElementById("kpiThinkingRate").textContent = tRate.toFixed(1) + "%";
+        document.getElementById("kpiThinkingBar").style.width = Math.min(100, tRate) + "%";
+        document.getElementById("kpiThinkingTurnsHint").textContent =
+          `${fmtFull(s.thinkingTurns || 0)}/${fmtFull(s.totalTurns || 0)} 輪`;
+        document.getElementById("kpiAgentDepthSub").textContent =
+          `平均每次提問觸發 ${Number(s.turnsPerUserMessage || 0).toFixed(1)} 輪回應・${Number(s.toolsPerUserMessage || 0).toFixed(1)} 次工具`;
+
+        // 5. Source & Actor Split Bars
+        renderSplitBars(data.bySource || [], data.byActor || []);
+
+        // 6. Projects / Convs / Tools
+        document.getElementById("kpiProjConvHint").textContent =
+          `${fmtFull(s.totalProjects || 0)} 專案・${fmtFull(s.totalConversations || 0)} 對話`;
+        document.getElementById("kpiTools").textContent = fmtFull(s.totalToolCalls) + " 次";
+        const topTool = (data.topTools || [])[0];
+        document.getElementById("kpiTopTool").textContent = topTool
+          ? `共 ${fmtFull(s.totalTurns || 0)} 輪・最常用 ${topTool.name} (${fmtFull(topTool.count)})`
+          : `共 ${fmtFull(s.totalTurns || 0)} 輪・尚無工具紀錄`;
+      }
+
+      function renderSplitBars(bySource, byActor) {
+        const srcTotal = Math.max(1, bySource.reduce((acc, x) => acc + Number(x.tokens || 0), 0));
+        const srcColors = { app: "var(--accent)", cli: "var(--c-cli)", ide: "var(--c-ide)" };
+        document.getElementById("sourceSplitBar").innerHTML = bySource
+          .filter((x) => x.tokens > 0)
+          .map((x) => {
+            const pct = (x.tokens / srcTotal) * 100;
+            return `<div style="width:${pct.toFixed(2)}%; background:${srcColors[x.key] || "var(--accent)"};" title="${escapeHtml(x.label)}: ${fmtFull(x.tokens)} (${pct.toFixed(1)}%)"></div>`;
+          })
+          .join("");
+        const srcText = bySource
+          .filter((x) => x.tokens > 0)
+          .map((x) => {
+            const pct = ((x.tokens / srcTotal) * 100).toFixed(0);
+            return `<span><span class="dot" style="background:${srcColors[x.key]};"></span>${escapeHtml(x.label)} ${pct}%</span>`;
+          })
+          .join("");
+        document.getElementById("sourceSplitText").innerHTML = srcText || "尚無來源紀錄";
+
+        const actTotal = Math.max(1, byActor.reduce((acc, x) => acc + Number(x.tokens || 0), 0));
+        const actColors = { main: "var(--c-cache)", subagent: "var(--c-sub)" };
+        document.getElementById("actorSplitBar").innerHTML = byActor
+          .filter((x) => x.tokens > 0)
+          .map((x) => {
+            const pct = (x.tokens / actTotal) * 100;
+            return `<div style="width:${pct.toFixed(2)}%; background:${actColors[x.key] || "var(--c-cache)"};" title="${escapeHtml(x.label)}: ${fmtFull(x.tokens)} (${pct.toFixed(1)}%)"></div>`;
+          })
+          .join("");
+        const actText = byActor
+          .filter((x) => x.tokens > 0)
+          .map((x) => {
+            const pct = ((x.tokens / actTotal) * 100).toFixed(0);
+            return `<span><span class="dot" style="background:${actColors[x.key]};"></span>${escapeHtml(x.label)} ${pct}% (${fmtFull(x.conversations)} 對話)</span>`;
+          })
+          .join("");
+        document.getElementById("actorSplitText").innerHTML = actText || "尚無主對話／子代理紀錄";
+      }
+
+      function renderTrendChart(data) {
+        const titleEl = document.getElementById("chartTitle");
+        const hintEl = document.getElementById("chartHint");
+        const wrap = document.getElementById("chartWrap");
+
+        let rows = [];
+        let xLabelFn = (d) => "";
+        let tipTitleFn = (d) => "";
+
+        if (currentChartMode === "recent24") {
+          titleEl.textContent = "近 24 小時逐時 Token 趨勢";
+          hintEl.textContent = "過去 24 小時連續時段（不受上方天數截斷）";
+          rows = data.byHourRecent24 || [];
+          xLabelFn = (d, idx, count) => (idx % 2 === 0 || idx === count - 1 ? d.label.slice(0, 2) + "h" : "");
+          tipTitleFn = (d) => `${d.key}（${fmtFull(d.turns)} 次回應）`;
+        } else if (currentChartMode === "clock24") {
+          titleEl.textContent = "24 小時尖峰時段分佈";
+          hintEl.textContent = "依篩選區間累計各時段活躍度";
+          rows = data.byHourClock || [];
+          xLabelFn = (d, idx) => (idx % 2 === 0 ? `${String(d.hour).padStart(2, "0")}h` : "");
+          tipTitleFn = (d) => `每日 ${d.label} 時段累計（${fmtFull(d.turns)} 次回應）`;
+        } else {
+          titleEl.textContent = "每日 Token 趨勢";
+          hintEl.textContent = "堆疊長條圖（含快取、新輸入與輸出）";
+          rows = data.byDate || [];
+          const count = rows.length;
+          const every = count > 18 ? Math.ceil(count / 12) : count > 10 ? 2 : 1;
+          xLabelFn = (d, idx, cnt) => (idx % every === 0 || idx === cnt - 1 ? d.date.slice(5) : "");
+          tipTitleFn = (d) => `${d.date}（${fmtFull(d.turns)} 次回應）`;
+        }
+
+        if (!rows.length || rows.every((r) => Number(r.total || 0) === 0)) {
+          wrap.innerHTML = '<div class="empty-state">此篩選條件下尚無用量紀錄</div>';
+          return;
+        }
+
+        const height = 215;
+        const padTop = 16;
+        const padBottom = 30;
+        const padLeft = 52;
+        const padRight = 14;
+        const plotH = height - padTop - padBottom;
+        const count = rows.length;
+        const minBarStep = currentChartMode === "daily" ? 34 : 26;
+        const width = Math.max(580, padLeft + padRight + count * minBarStep);
+        const plotW = width - padLeft - padRight;
+        const maxVal = Math.max(...rows.map((d) => Number(d.total || 0)), 1);
+
+        const step = plotW / count;
+        const barW = Math.max(8, Math.min(34, step * 0.62));
+
+        let gridSvg = "";
+        for (let i = 0; i <= 4; i++) {
+          const val = (maxVal / 4) * i;
+          const y = padTop + plotH - (plotH * i) / 4;
+          gridSvg += `<line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="var(--border-primary)" stroke-dasharray="${i === 0 ? "" : "3,3"}" />`;
+          gridSvg += `<text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--text-tertiary)">${fmtCompact(Math.round(val))}</text>`;
+        }
+
+        let barsSvg = "";
+        rows.forEach((d, idx) => {
+          const cx = padLeft + step * idx + step / 2;
+          const x = cx - barW / 2;
+          const hIn = (Number(d.input || 0) / maxVal) * plotH;
+          const hCache = (Number(d.cacheRead || 0) / maxVal) * plotH;
+          const hOut = (Number(d.output || 0) / maxVal) * plotH;
+
+          let curY = padTop + plotH;
+          const yIn = curY - hIn;
+          curY = yIn;
+          const yCache = curY - hCache;
+          curY = yCache;
+          const yOut = curY - hOut;
+
+          barsSvg += `<g class="bar-group" data-idx="${idx}" style="cursor:pointer;">`;
+          barsSvg += `<rect x="${cx - step / 2}" y="${padTop}" width="${step}" height="${plotH}" fill="transparent" />`;
+          if (hIn > 0) barsSvg += `<rect x="${x}" y="${yIn}" width="${barW}" height="${hIn}" fill="var(--c-input)" rx="2" />`;
+          if (hCache > 0) barsSvg += `<rect x="${x}" y="${yCache}" width="${barW}" height="${hCache}" fill="var(--c-cache)" rx="2" />`;
+          if (hOut > 0) barsSvg += `<rect x="${x}" y="${yOut}" width="${barW}" height="${hOut}" fill="var(--c-output)" rx="2" />`;
+
+          const lbl = xLabelFn(d, idx, count);
+          if (lbl) {
+            barsSvg += `<text x="${cx}" y="${height - 10}" text-anchor="middle" font-size="10.5" fill="var(--text-tertiary)">${escapeHtml(lbl)}</text>`;
+          }
+          barsSvg += `</g>`;
+        });
+
+        wrap.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMid meet">${gridSvg}${barsSvg}</svg>`;
+
+        const tooltip = document.getElementById("tooltip");
+        wrap.querySelectorAll(".bar-group").forEach((g) => {
+          g.addEventListener("mouseenter", (e) => {
+            const d = rows[Number(g.dataset.idx)];
+            tooltip.innerHTML = `
+              <div class="tooltip-title">${escapeHtml(tipTitleFn(d))}</div>
+              <div class="tooltip-row"><span>總計（含快取）</span><strong>${fmtFull(d.total)}</strong></div>
+              <div class="tooltip-row"><span>淨新消耗</span><strong>${fmtFull(d.netNew || (d.input + d.output))}</strong></div>
+              <div class="tooltip-row"><span><span class="dot" style="background:var(--c-input);"></span>新輸入</span><span>${fmtFull(d.input)}</span></div>
+              <div class="tooltip-row"><span><span class="dot" style="background:var(--c-cache);"></span>快取讀取</span><span>${fmtFull(d.cacheRead)}</span></div>
+              <div class="tooltip-row"><span><span class="dot" style="background:var(--c-output);"></span>輸出</span><span>${fmtFull(d.output)}</span></div>
+            `;
+            tooltip.style.display = "block";
+            moveTooltip(e);
+          });
+          g.addEventListener("mousemove", moveTooltip);
+          g.addEventListener("mouseleave", () => {
+            tooltip.style.display = "none";
+          });
+        });
+      }
+
+      function moveTooltip(e) {
+        const tooltip = document.getElementById("tooltip");
+        const pad = 14;
+        const rect = tooltip.getBoundingClientRect();
+        let left = e.clientX + pad;
+        let top = e.clientY + pad;
+        if (left + rect.width > window.innerWidth - 8) {
+          left = e.clientX - rect.width - pad;
+        }
+        if (top + rect.height > window.innerHeight - 8) {
+          top = e.clientY - rect.height - pad;
+        }
+        tooltip.style.left = Math.max(8, left) + "px";
+        tooltip.style.top = Math.max(8, top) + "px";
+      }
+
+      function renderProjects(byProject, grandTotal) {
+        const el = document.getElementById("projectList");
+        if (!byProject.length) {
+          el.innerHTML = '<div class="empty-state">此篩選條件下尚無專案用量資料</div>';
+          return;
+        }
+        const maxTotal = Math.max(...byProject.map((p) => p.total), 1);
+        el.innerHTML = byProject
+          .map((p) => {
+            const share = grandTotal > 0 ? ((p.total / grandTotal) * 100).toFixed(1) : "0.0";
+            const scale = (p.total / maxTotal) * 100;
+            const pIn = p.total ? (p.input / p.total) * scale : 0;
+            const pCache = p.total ? (p.cacheRead / p.total) * scale : 0;
+            const pOut = p.total ? (p.output / p.total) * scale : 0;
+            const selected = p.key === currentProject ? " selected" : "";
+            return `
+              <div class="project-item${selected}" data-project-key="${escapeHtml(p.key)}">
+                <div class="list-row">
+                  <span class="list-name">
+                    ${escapeHtml(p.name)}
+                    <span style="font-size:11px; color:var(--text-tertiary); font-weight:400; margin-left:6px;">
+                      ${fmtFull(p.conversations)} 對話・${fmtFull(p.turns)} 輪・淨新 ${fmtCompact(p.netNew || (p.input + p.output))}・峰值 ${fmtCompact(p.peakContext || 0)}
+                    </span>
+                  </span>
+                  <span class="list-meta"><strong>${fmtCompact(p.total)}</strong> (${share}%・${fmtUsd(p.estimatedCostUsd || 0)})</span>
+                </div>
+                <div class="stacked-bar" title="新輸入 ${fmtFull(p.input)} / 快取 ${fmtFull(p.cacheRead)} / 輸出 ${fmtFull(p.output)}">
+                  <div class="seg-input" style="width:${pIn.toFixed(2)}%"></div>
+                  <div class="seg-cache" style="width:${pCache.toFixed(2)}%"></div>
+                  <div class="seg-output" style="width:${pOut.toFixed(2)}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        el.querySelectorAll(".project-item").forEach((row) => {
+          row.addEventListener("click", () => {
+            const key = row.dataset.projectKey || "";
+            currentProject = currentProject === key ? "" : key;
+            fetchUsage(currentDays, currentModel, currentProject, currentSource);
+          });
+        });
+      }
+
+      function renderModels(byModel) {
+        const el = document.getElementById("modelList");
+        if (!byModel.length) {
+          el.innerHTML = '<div class="empty-state">尚無模型使用資料</div>';
+          return;
+        }
+        const maxTotal = Math.max(...byModel.map((m) => m.total), 1);
+        el.innerHTML = byModel
+          .map((m) => {
+            const scale = (m.total / maxTotal) * 100;
+            const pIn = m.total ? (m.input / m.total) * scale : 0;
+            const pCache = m.total ? (m.cacheRead / m.total) * scale : 0;
+            const pOut = m.total ? (m.output / m.total) * scale : 0;
+            const dName = m.displayName || m.model;
+            const showRaw = dName !== m.model;
+            return `
+              <div class="list-item">
+                <div class="list-row">
+                  <span class="list-name">
+                    ${escapeHtml(dName)}
+                    ${showRaw ? `<span class="list-subid">${escapeHtml(m.model)}</span>` : ""}
+                  </span>
+                  <span class="list-meta">
+                    ${fmtCompact(m.total)}（淨新 ${fmtCompact(m.netNew || (m.input + m.output))}）・思考 ${Number(m.thinkingRate || 0).toFixed(0)}%・${fmtUsd(m.estimatedCostUsd || 0)}
+                  </span>
+                </div>
+                <div class="stacked-bar" title="新輸入 ${fmtFull(m.input)} / 快取 ${fmtFull(m.cacheRead)} / 輸出 ${fmtFull(m.output)}・${fmtFull(m.turns)} 回合">
+                  <div class="seg-input" style="width:${pIn.toFixed(2)}%"></div>
+                  <div class="seg-cache" style="width:${pCache.toFixed(2)}%"></div>
+                  <div class="seg-output" style="width:${pOut.toFixed(2)}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderTools(topTools) {
+        const el = document.getElementById("toolList");
+        if (!topTools.length) {
+          el.innerHTML = '<div class="empty-state">尚無工具呼叫資料</div>';
+          return;
+        }
+        const shown = topTools.slice(0, 10);
+        const maxCount = Math.max(...shown.map((t) => t.count), 1);
+        el.innerHTML = shown
+          .map((t) => {
+            const pct = (t.count / maxCount) * 100;
+            return `
+              <div class="list-item">
+                <div class="list-row">
+                  <span class="list-name"><code>${escapeHtml(t.name)}</code></span>
+                  <span class="list-meta">${fmtFull(t.count)} 次</span>
+                </div>
+                <div class="stacked-bar">
+                  <div class="seg-tool" style="width:${pct.toFixed(1)}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderConversations(convs) {
+        const wrap = document.getElementById("convTableWrap");
+        const countEl = document.getElementById("convMatchCount");
+        const q = currentSearch.trim().toLowerCase();
+
+        const filtered = q
+          ? convs.filter((c) => {
+              const hay = [
+                c.title,
+                c.id,
+                c.projectName,
+                c.envSourceLabel,
+                c.actorLabel,
+                ...(c.models || []),
+                ...(c.modelNames || []),
+              ]
+                .join(" ")
+                .toLowerCase();
+              return hay.includes(q);
+            })
+          : convs;
+
+        if (countEl) {
+          countEl.textContent = q
+            ? `符合 ${fmtFull(filtered.length)} / ${fmtFull(convs.length)} 筆`
+            : `顯示前 ${fmtFull(filtered.length)} 筆`;
+        }
+
+        if (!filtered.length) {
+          wrap.innerHTML = '<div class="empty-state">尚無符合條件的對話紀錄</div>';
+          return;
+        }
+
+        const sorted = [...filtered];
+        if (currentSort === "recent") {
+          sorted.sort((a, b) => (b.lastActive || "").localeCompare(a.lastActive || ""));
+        } else if (currentSort === "netNew") {
+          sorted.sort((a, b) => Number(b.netNew || 0) - Number(a.netNew || 0));
+        } else if (currentSort === "peakContext") {
+          sorted.sort((a, b) => Number(b.peakContext || 0) - Number(a.peakContext || 0));
+        } else {
+          sorted.sort((a, b) => Number(b.total || 0) - Number(a.total || 0));
+        }
+
+        const rows = sorted
+          .map((c) => {
+            const mList = c.modelNames && c.modelNames.length ? c.modelNames : (c.models || []);
+            const pills = mList.map((m) => `<span class="pill">${escapeHtml(m)}</span>`).join("");
+            const projBadge = `<span class="pill pill-proj">${escapeHtml(c.projectName || "未歸屬")}</span>`;
+            const srcClass = c.envSource === "cli" ? "pill-cli" : c.envSource === "ide" ? "pill-ide" : "";
+            const srcBadge = `<span class="pill ${srcClass}">${escapeHtml(c.envSourceLabel || c.source || "")}</span>`;
+            const actorBadge =
+              c.actorType === "subagent"
+                ? `<span class="pill pill-sub">子代理</span>`
+                : c.subagentCalls > 0
+                  ? `<span class="pill pill-sub" title="此對話呼叫過子代理">含 ${c.subagentCalls} 次子代理</span>`
+                  : "";
+
+            const peak = Number(c.peakContext || 0);
+            let peakHtml = `<span>${fmtCompact(peak)}</span>`;
+            if (peak >= 220_000) {
+              peakHtml = `<span class="pill pill-danger" title="上下文極度肥大，建議執行 /compact">${fmtCompact(peak)}・/compact</span>`;
+            } else if (peak >= 150_000) {
+              peakHtml = `<span class="pill pill-warn" title="上下文超過 150K，建議適時使用 /compact">${fmtCompact(peak)}・建議 /compact</span>`;
+            }
+
+            return `
+              <tr>
+                <td>
+                  <div class="conv-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</div>
+                  <div class="conv-sub">
+                    <span>${fmtTime(c.lastActive)}</span>
+                    <span>ID ${escapeHtml(c.id.slice(0, 8))}</span>
+                    ${srcBadge}
+                    ${actorBadge}
+                  </div>
+                </td>
+                <td>${projBadge}</td>
+                <td>${pills || "—"}</td>
+                <td class="num">${fmtFull(c.turns)}</td>
+                <td class="num">${peakHtml}</td>
+                <td class="num">${fmtCompact(c.avgTokensPerTurn || 0)}</td>
+                <td class="num" title="新輸入 ${fmtFull(c.input)} + 輸出 ${fmtFull(c.output)}">${fmtCompact(c.netNew || (c.input + c.output))}</td>
+                <td class="num" title="含快取讀取 ${fmtFull(c.cacheRead)}・等效成本 ${fmtUsd(c.estimatedCostUsd || 0)}"><strong>${fmtCompact(c.total)}</strong></td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>對話摘要</th>
+                <th>所屬專案</th>
+                <th>模型</th>
+                <th class="num">回應數</th>
+                <th class="num">上下文峰值</th>
+                <th class="num">單輪平均</th>
+                <th class="num">淨新 Token</th>
+                <th class="num">總計（含快取）</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      // ===== Auto-resize for inline mode =====
+      function reportSize() {
+        const h = document.documentElement.scrollHeight;
+        const w = document.documentElement.scrollWidth;
+        sendNotification("ui/notifications/size-changed", { width: w, height: h });
+      }
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => reportSize());
+        ro.observe(document.body);
+      }
+
+      // ===== Event Bindings =====
+      document.getElementById("rangeGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-days]");
+        if (!btn) return;
+        const days = Number(btn.dataset.days);
+        if (days === currentDays) return;
+        currentDays = days;
+        chartModeLockedByUser = false;
+        fetchUsage(currentDays, currentModel, currentProject, currentSource);
+      });
+
+      document.getElementById("sourceSelect").addEventListener("change", (e) => {
+        currentSource = e.target.value;
+        fetchUsage(currentDays, currentModel, currentProject, currentSource);
+      });
+
+      document.getElementById("projectSelect").addEventListener("change", (e) => {
+        currentProject = e.target.value;
+        fetchUsage(currentDays, currentModel, currentProject, currentSource);
+      });
+
+      document.getElementById("clearProjectBtn").addEventListener("click", () => {
+        currentProject = "";
+        fetchUsage(currentDays, currentModel, currentProject, currentSource);
+      });
+
+      document.getElementById("modelSelect").addEventListener("change", (e) => {
+        currentModel = e.target.value;
+        fetchUsage(currentDays, currentModel, currentProject, currentSource);
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", () => {
+        fetchUsage(currentDays, currentModel, currentProject, currentSource);
+      });
+
+      document.getElementById("chartModeGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-mode]");
+        if (!btn) return;
+        currentChartMode = btn.dataset.mode;
+        chartModeLockedByUser = true;
+        document.querySelectorAll("#chartModeGroup button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === currentChartMode);
+        });
+        if (currentData) renderTrendChart(currentData);
+        reportSize();
+      });
+
+      document.getElementById("convSearchInput").addEventListener("input", (e) => {
+        currentSearch = e.target.value || "";
+        if (currentData) renderConversations(currentData.conversations || []);
+        reportSize();
+      });
+
+      document.getElementById("sortGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-sort]");
+        if (!btn) return;
+        currentSort = btn.dataset.sort;
+        document.querySelectorAll("#sortGroup button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.sort === currentSort);
+        });
+        if (currentData) renderConversations(currentData.conversations || []);
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => exportReport("csv"));
+      document.getElementById("exportJsonBtn").addEventListener("click", () => exportReport("json"));
+      document.getElementById("previewExportBtn").addEventListener("click", previewExportedFile);
+
+      document.getElementById("toggleBudgetBtn").addEventListener("click", () => {
+        document.getElementById("budgetEditor").classList.toggle("open");
+        reportSize();
+      });
+
+      document.getElementById("cancelBudgetBtn").addEventListener("click", () => {
+        document.getElementById("budgetEditor").classList.remove("open");
+        reportSize();
+      });
+
+      document.getElementById("saveBudgetBtn").addEventListener("click", () => {
+        const d = Math.max(0, parseInt(document.getElementById("dailyBudgetInput").value || "0", 10) || 0);
+        const w = Math.max(0, parseInt(document.getElementById("weeklyBudgetInput").value || "0", 10) || 0);
+        const m = Math.max(0, parseInt(document.getElementById("monthlyBudgetInput").value || "0", 10) || 0);
+        saveBudgets(d, w, m);
+      });
+
+      // ===== Boot & Handshake =====
+      async function boot() {
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.dataset.theme = "dark";
+        }
+        try {
+          const initRes = await sendRequest("ui/initialize", {
+            protocolVersion: "2026-01-26",
+            appInfo: { name: "usage-dashboard", version: "2.0.0" },
+            appCapabilities: {},
+          });
+          if (initRes && initRes.hostContext) {
+            applyHostContext(initRes.hostContext);
+          }
+          sendNotification("ui/notifications/initialized", {});
+
+          setTimeout(() => {
+            if (!receivedInitialResult && !currentData) {
+              fetchUsage(currentDays, currentModel, currentProject, currentSource);
+            }
+          }, 1200);
+        } catch (err) {
+          setStatus("無法連線至 Antigravity 主機介面：" + err.message, true);
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

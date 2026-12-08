@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "usage-dashboard": {
+      "command": "python3",
+      "args": [
+        "${PLUGIN_ROOT}/bin/usage-server.py",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

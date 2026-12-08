@@ -1,0 +1,12 @@
+{
+  "name": "usage-dashboard",
+  "displayName": "用量儀表板",
+  "description": "跨平台 Antigravity Token 與額度用量儀表板：顯示 agy／主程式版本、淨新 Token 與快取節省成本、24 小時尖峰趨勢、Peak Context 膨脹警示、來源與子代理佔比，並支援 CSV / JSON 報表匯出。",
+  "version": "2.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "開啟用量儀表板查看近 7 天的淨新消耗與快取節省分析",
+    "檢視目前各模型的深度思考佔比與最大上下文峰值對話",
+    "開啟用量儀表板並匯出本機 Token 用量 CSV 報表"
+  ]
+}
